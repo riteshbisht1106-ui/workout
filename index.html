@@ -1,0 +1,1094 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no">
+<meta name="theme-color" content="#080808">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="GRIND">
+<link rel="manifest" id="manifestLink">
+<title>GRIND — Workout Timer</title>
+<link href="https://fonts.googleapis.com/css2?family=Bebas+Neue&family=DM+Sans:wght@300;400;500&family=Space+Mono:wght@400;700&display=swap" rel="stylesheet">
+<style>
+  *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+  :root {
+    --bg: #080808;
+    --surface: #111111;
+    --surface2: #1a1a1a;
+    --gold: #C9A84C;
+    --gold-dim: #8a6f2e;
+    --red: #e05050;
+    --green: #4ecb71;
+    --blue: #3b82f6;
+    --text: #f0ece4;
+    --muted: #555;
+    --border: #222;
+  }
+
+  body {
+    background: var(--bg);
+    color: var(--text);
+    font-family: 'DM Sans', sans-serif;
+    min-height: 100vh;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    overflow-x: hidden;
+  }
+
+  body::before {
+    content: '';
+    position: fixed;
+    inset: 0;
+    background-image: url("data:image/svg+xml,%3Csvg viewBox='0 0 256 256' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='noise'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='4' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23noise)' opacity='0.04'/%3E%3C/svg%3E");
+    pointer-events: none;
+    z-index: 0;
+    opacity: 0.6;
+  }
+
+  .container {
+    position: relative;
+    z-index: 1;
+    width: 100%;
+    max-width: 480px;
+    padding: 24px 20px 60px;
+  }
+
+  /* ── Header ── */
+  .header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    margin-bottom: 28px;
+  }
+  .header-center { text-align: center; flex: 1; }
+  .logo {
+    font-family: 'Bebas Neue', sans-serif;
+    font-size: 48px;
+    letter-spacing: 8px;
+    color: var(--gold);
+    line-height: 1;
+    text-shadow: 0 0 40px rgba(201,168,76,0.25);
+  }
+  .tagline {
+    font-size: 10px;
+    letter-spacing: 4px;
+    color: var(--muted);
+    text-transform: uppercase;
+    margin-top: 2px;
+  }
+
+  /* Install btn */
+  .btn-install {
+    display: none;
+    flex-direction: column;
+    align-items: center;
+    gap: 3px;
+    background: rgba(201,168,76,0.1);
+    border: 1px solid rgba(201,168,76,0.3);
+    border-radius: 10px;
+    padding: 8px 12px;
+    cursor: pointer;
+    color: var(--gold);
+    font-size: 18px;
+    transition: all 0.2s;
+  }
+  .btn-install span { font-size: 9px; letter-spacing: 1px; text-transform: uppercase; }
+  .btn-install:hover { background: rgba(201,168,76,0.2); }
+  .btn-install.visible { display: flex; }
+
+  /* Voice toggle */
+  .voice-toggle {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 3px;
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    padding: 8px 12px;
+    cursor: pointer;
+    color: var(--muted);
+    font-size: 18px;
+    transition: all 0.2s;
+  }
+  .voice-toggle span { font-size: 9px; letter-spacing: 1px; text-transform: uppercase; }
+  .voice-toggle.on { border-color: rgba(201,168,76,0.4); color: var(--gold); background: rgba(201,168,76,0.08); }
+
+  /* ── Mode tabs ── */
+  .mode-tabs {
+    display: flex;
+    gap: 4px;
+    background: var(--surface);
+    border-radius: 10px;
+    padding: 4px;
+    margin-bottom: 20px;
+    border: 1px solid var(--border);
+  }
+  .tab {
+    flex: 1;
+    padding: 10px;
+    border: none;
+    border-radius: 7px;
+    background: transparent;
+    color: var(--muted);
+    font-family: 'DM Sans', sans-serif;
+    font-size: 13px;
+    font-weight: 500;
+    cursor: pointer;
+    letter-spacing: 1px;
+    text-transform: uppercase;
+    transition: all 0.2s;
+  }
+  .tab.active { background: var(--gold); color: #000; font-weight: 700; }
+
+  /* ── Config panel ── */
+  .config-panel {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 16px;
+    padding: 20px;
+    margin-bottom: 16px;
+  }
+  .config-title {
+    font-size: 10px;
+    letter-spacing: 3px;
+    text-transform: uppercase;
+    color: var(--muted);
+    margin-bottom: 16px;
+  }
+  .config-grid {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 12px;
+  }
+  .config-item { display: flex; flex-direction: column; gap: 6px; }
+  .config-label { font-size: 10px; color: var(--muted); letter-spacing: 1px; text-transform: uppercase; }
+  .config-control {
+    display: flex;
+    align-items: center;
+    background: var(--surface2);
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    overflow: hidden;
+  }
+  .config-btn {
+    width: 38px; height: 38px;
+    border: none; background: transparent;
+    color: var(--gold); font-size: 20px;
+    cursor: pointer;
+    display: flex; align-items: center; justify-content: center;
+    transition: background 0.15s; flex-shrink: 0;
+  }
+  .config-btn:hover { background: rgba(201,168,76,0.1); }
+  .config-value {
+    flex: 1; text-align: center;
+    font-family: 'Space Mono', monospace;
+    font-size: 17px; font-weight: 700;
+    color: var(--text);
+    background: transparent; border: none; outline: none;
+    pointer-events: none;
+  }
+  .tabata-info {
+    background: rgba(201,168,76,0.06);
+    border: 1px solid rgba(201,168,76,0.2);
+    border-radius: 10px;
+    padding: 10px 14px;
+    font-size: 12px; color: var(--gold-dim);
+    line-height: 1.6; margin-top: 14px; display: none;
+  }
+  .tabata-info.show { display: block; }
+
+  /* ── Exercise Queue ── */
+  .queue-panel {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 16px;
+    padding: 20px;
+    margin-bottom: 16px;
+  }
+  .queue-header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    margin-bottom: 14px;
+  }
+  .queue-title { font-size: 10px; letter-spacing: 3px; text-transform: uppercase; color: var(--muted); }
+  .queue-toggle {
+    font-size: 11px; letter-spacing: 1px; text-transform: uppercase;
+    color: var(--gold); background: none; border: none; cursor: pointer;
+    padding: 4px 8px; border-radius: 6px;
+    border: 1px solid rgba(201,168,76,0.3);
+    transition: background 0.2s;
+  }
+  .queue-toggle:hover { background: rgba(201,168,76,0.1); }
+
+  .queue-add {
+    display: flex; gap: 8px; margin-bottom: 12px;
+  }
+  .queue-input {
+    flex: 1;
+    background: var(--surface2);
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    padding: 10px 14px;
+    color: var(--text);
+    font-family: 'DM Sans', sans-serif;
+    font-size: 14px;
+    outline: none;
+    transition: border-color 0.2s;
+  }
+  .queue-input::placeholder { color: var(--muted); }
+  .queue-input:focus { border-color: var(--gold-dim); }
+  .queue-add-btn {
+    width: 40px; height: 40px;
+    background: var(--gold); color: #000;
+    border: none; border-radius: 8px;
+    font-size: 22px; cursor: pointer;
+    display: flex; align-items: center; justify-content: center;
+    font-weight: 700; flex-shrink: 0;
+    transition: background 0.2s;
+  }
+  .queue-add-btn:hover { background: #dbb85a; }
+
+  .queue-list { display: flex; flex-direction: column; gap: 6px; }
+  .queue-item {
+    display: flex; align-items: center; gap: 10px;
+    background: var(--surface2);
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    padding: 10px 12px;
+    transition: border-color 0.3s;
+    animation: slideIn 0.2s ease;
+  }
+  @keyframes slideIn { from { opacity: 0; transform: translateY(-8px); } to { opacity: 1; transform: translateY(0); } }
+  .queue-item.active-ex { border-color: var(--green); background: rgba(78,203,113,0.05); }
+  .queue-item.done-ex { opacity: 0.35; }
+  .ex-num {
+    font-family: 'Space Mono', monospace;
+    font-size: 11px; color: var(--muted);
+    min-width: 20px;
+  }
+  .queue-item.active-ex .ex-num { color: var(--green); }
+  .ex-name { flex: 1; font-size: 14px; font-weight: 500; }
+  .ex-del {
+    width: 26px; height: 26px;
+    background: none; border: 1px solid var(--border);
+    border-radius: 6px; color: var(--muted);
+    font-size: 14px; cursor: pointer;
+    display: flex; align-items: center; justify-content: center;
+    transition: all 0.2s; flex-shrink: 0;
+  }
+  .ex-del:hover { border-color: var(--red); color: var(--red); }
+
+  .queue-empty {
+    text-align: center;
+    padding: 16px;
+    color: var(--muted);
+    font-size: 13px;
+    border: 1px dashed var(--border);
+    border-radius: 8px;
+    line-height: 1.6;
+  }
+
+  /* ── Timer display ── */
+  .timer-display {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 20px;
+    padding: 32px 24px;
+    margin-bottom: 16px;
+    text-align: center;
+    position: relative;
+    overflow: hidden;
+    transition: border-color 0.4s;
+  }
+  .timer-display.work-phase { border-color: var(--green); }
+  .timer-display.rest-phase { border-color: var(--blue); }
+  .timer-display.get-ready  { border-color: var(--gold); }
+
+  .timer-glow {
+    position: absolute;
+    width: 220px; height: 220px;
+    border-radius: 50%;
+    top: 50%; left: 50%;
+    transform: translate(-50%,-50%);
+    filter: blur(60px);
+    opacity: 0;
+    transition: opacity 0.4s, background 0.4s;
+    pointer-events: none;
+  }
+  .timer-display.work-phase .timer-glow { background: var(--green); opacity: 0.09; }
+  .timer-display.rest-phase .timer-glow { background: var(--blue); opacity: 0.09; }
+  .timer-display.get-ready  .timer-glow { background: var(--gold); opacity: 0.09; }
+
+  .phase-label {
+    font-size: 11px; letter-spacing: 4px;
+    text-transform: uppercase; color: var(--muted);
+    margin-bottom: 4px; transition: color 0.3s;
+  }
+  .timer-display.work-phase .phase-label { color: var(--green); }
+  .timer-display.rest-phase .phase-label { color: var(--blue); }
+  .timer-display.get-ready  .phase-label { color: var(--gold); }
+
+  /* Current exercise name in timer */
+  .current-ex-name {
+    font-size: 15px; font-weight: 600;
+    color: var(--text); margin-bottom: 8px;
+    min-height: 22px;
+    transition: opacity 0.3s;
+  }
+  .current-ex-name:empty { display: none; }
+
+  .time-big {
+    font-family: 'Bebas Neue', sans-serif;
+    font-size: 92px; line-height: 1;
+    letter-spacing: 4px; color: var(--text);
+    position: relative; z-index: 1;
+  }
+  .time-big.pulse { animation: pulse 0.15s ease-out; }
+  @keyframes pulse { 0% { transform: scale(1.06); } 100% { transform: scale(1); } }
+
+  .round-info {
+    margin-top: 12px;
+    font-family: 'Space Mono', monospace;
+    font-size: 13px; color: var(--muted); letter-spacing: 1px;
+  }
+  .round-info span { color: var(--gold); font-weight: 700; }
+
+  /* next exercise hint */
+  .next-ex-hint {
+    margin-top: 8px;
+    font-size: 11px; color: var(--muted);
+    letter-spacing: 1px;
+    min-height: 16px;
+  }
+  .next-ex-hint strong { color: var(--gold-dim); }
+
+  .progress-bar {
+    height: 3px; background: var(--border);
+    border-radius: 2px; margin-top: 16px;
+    overflow: hidden; position: relative; z-index: 1;
+  }
+  .progress-fill {
+    height: 100%; width: 0%;
+    border-radius: 2px; background: var(--gold);
+    transition: width 0.5s linear, background 0.3s;
+  }
+  .timer-display.work-phase .progress-fill { background: var(--green); }
+  .timer-display.rest-phase .progress-fill { background: var(--blue); }
+
+  /* ── Controls ── */
+  .controls {
+    display: flex; gap: 10px; margin-bottom: 16px;
+  }
+  .btn-main {
+    flex: 1; padding: 17px;
+    border: none; border-radius: 12px;
+    background: var(--gold); color: #000;
+    font-family: 'Bebas Neue', sans-serif;
+    font-size: 22px; letter-spacing: 3px;
+    cursor: pointer; transition: all 0.2s;
+  }
+  .btn-main:hover { background: #dbb85a; transform: translateY(-1px); }
+  .btn-main:active { transform: translateY(0); }
+  .btn-main.running { background: var(--red); color: #fff; }
+  .btn-secondary {
+    padding: 17px 20px;
+    border: 1px solid var(--border);
+    border-radius: 12px; background: var(--surface);
+    color: var(--muted);
+    font-family: 'Bebas Neue', sans-serif;
+    font-size: 22px; letter-spacing: 2px;
+    cursor: pointer; transition: all 0.2s;
+  }
+  .btn-secondary:hover { border-color: var(--muted); color: var(--text); }
+
+  /* ── Stats ── */
+  .stats-row {
+    display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 8px;
+  }
+  .stat-box {
+    background: var(--surface); border: 1px solid var(--border);
+    border-radius: 10px; padding: 12px 8px; text-align: center;
+  }
+  .stat-val { font-family: 'Space Mono', monospace; font-size: 19px; font-weight: 700; color: var(--gold); }
+  .stat-lbl { font-size: 9px; color: var(--muted); letter-spacing: 1px; text-transform: uppercase; margin-top: 3px; }
+
+  /* ── Done overlay ── */
+  .done-overlay {
+    display: none; position: fixed; inset: 0;
+    background: rgba(0,0,0,0.93); z-index: 100;
+    align-items: center; justify-content: center;
+    flex-direction: column; text-align: center; gap: 14px;
+    animation: fadeIn 0.4s ease;
+    padding: 20px;
+  }
+  .done-overlay.show { display: flex; }
+  @keyframes fadeIn { from { opacity: 0; } to { opacity: 1; } }
+  .done-icon { font-size: 60px; }
+  .done-title {
+    font-family: 'Bebas Neue', sans-serif;
+    font-size: 56px; letter-spacing: 6px; color: var(--gold);
+  }
+  .done-sub { font-size: 14px; color: var(--muted); letter-spacing: 1px; }
+  .done-stats {
+    display: flex; gap: 24px;
+    background: var(--surface); border: 1px solid var(--border);
+    border-radius: 12px; padding: 16px 24px;
+    margin-top: 8px;
+  }
+  .done-stat { text-align: center; }
+  .done-stat-val { font-family: 'Space Mono', monospace; font-size: 22px; font-weight: 700; color: var(--gold); }
+  .done-stat-lbl { font-size: 10px; color: var(--muted); letter-spacing: 1px; text-transform: uppercase; margin-top: 3px; }
+  .btn-done {
+    margin-top: 8px; padding: 14px 40px;
+    border: 2px solid var(--gold); border-radius: 10px;
+    background: transparent; color: var(--gold);
+    font-family: 'Bebas Neue', sans-serif;
+    font-size: 20px; letter-spacing: 3px; cursor: pointer;
+    transition: all 0.2s;
+  }
+  .btn-done:hover { background: var(--gold); color: #000; }
+
+  /* ── PWA install toast ── */
+  .install-toast {
+    display: none;
+    position: fixed; bottom: 20px; left: 50%; transform: translateX(-50%);
+    background: var(--surface); border: 1px solid rgba(201,168,76,0.4);
+    border-radius: 14px; padding: 14px 20px;
+    z-index: 200; width: calc(100% - 40px); max-width: 400px;
+    box-shadow: 0 8px 32px rgba(0,0,0,0.5);
+    animation: slideUp 0.3s ease;
+  }
+  @keyframes slideUp { from { transform: translateX(-50%) translateY(20px); opacity: 0; } to { transform: translateX(-50%) translateY(0); opacity: 1; } }
+  .install-toast.show { display: block; }
+  .toast-row { display: flex; align-items: center; gap: 12px; }
+  .toast-icon { font-size: 28px; }
+  .toast-text { flex: 1; }
+  .toast-title { font-weight: 600; font-size: 14px; color: var(--text); }
+  .toast-sub { font-size: 12px; color: var(--muted); margin-top: 2px; }
+  .toast-btns { display: flex; gap: 8px; margin-top: 12px; }
+  .toast-install {
+    flex: 1; padding: 10px;
+    background: var(--gold); color: #000;
+    border: none; border-radius: 8px;
+    font-family: 'Bebas Neue', sans-serif;
+    font-size: 16px; letter-spacing: 2px; cursor: pointer;
+  }
+  .toast-dismiss {
+    padding: 10px 14px;
+    background: none; border: 1px solid var(--border);
+    border-radius: 8px; color: var(--muted);
+    font-size: 13px; cursor: pointer;
+  }
+
+  @media (max-width: 400px) {
+    .time-big { font-size: 76px; }
+    .logo { font-size: 40px; }
+  }
+</style>
+</head>
+<body>
+
+<div class="container">
+
+  <!-- Header -->
+  <div class="header">
+    <button class="voice-toggle on" id="voiceToggle" onclick="toggleVoice()">
+      🔊 <span>Voice</span>
+    </button>
+    <div class="header-center">
+      <div class="logo">GRIND</div>
+      <div class="tagline">Workout Timer v2</div>
+    </div>
+    <button class="btn-install" id="btnInstall" onclick="installApp()">
+      📲 <span>Install</span>
+    </button>
+  </div>
+
+  <!-- Mode Tabs -->
+  <div class="mode-tabs">
+    <button class="tab active" onclick="setMode('interval', this)">Interval</button>
+    <button class="tab" onclick="setMode('tabata', this)">Tabata</button>
+  </div>
+
+  <!-- Config -->
+  <div class="config-panel">
+    <div class="config-title">Configure</div>
+    <div class="config-grid">
+      <div class="config-item">
+        <div class="config-label">Work (sec)</div>
+        <div class="config-control" id="workControl">
+          <button class="config-btn" onclick="adjust('work',-5)">−</button>
+          <div class="config-value" id="workVal">40</div>
+          <button class="config-btn" onclick="adjust('work',5)">+</button>
+        </div>
+      </div>
+      <div class="config-item">
+        <div class="config-label">Rest (sec)</div>
+        <div class="config-control" id="restControl">
+          <button class="config-btn" onclick="adjust('rest',-5)">−</button>
+          <div class="config-value" id="restVal">20</div>
+          <button class="config-btn" onclick="adjust('rest',5)">+</button>
+        </div>
+      </div>
+      <div class="config-item">
+        <div class="config-label">Rounds</div>
+        <div class="config-control">
+          <button class="config-btn" onclick="adjust('rounds',-1)">−</button>
+          <div class="config-value" id="roundsVal">8</div>
+          <button class="config-btn" onclick="adjust('rounds',1)">+</button>
+        </div>
+      </div>
+      <div class="config-item">
+        <div class="config-label">Get Ready (sec)</div>
+        <div class="config-control">
+          <button class="config-btn" onclick="adjust('prep',-5)">−</button>
+          <div class="config-value" id="prepVal">10</div>
+          <button class="config-btn" onclick="adjust('prep',5)">+</button>
+        </div>
+      </div>
+    </div>
+    <div class="tabata-info" id="tabataInfo">
+      ⚡ Tabata: 20s work / 10s rest — locked protocol. Adjust rounds only.
+    </div>
+  </div>
+
+  <!-- Exercise Queue -->
+  <div class="queue-panel">
+    <div class="queue-header">
+      <div class="queue-title">Exercise Queue</div>
+      <button class="queue-toggle" onclick="loadPreset()">+ Preset</button>
+    </div>
+    <div class="queue-add">
+      <input class="queue-input" id="exInput" placeholder="e.g. Push-ups, Dips..." maxlength="40"
+        onkeydown="if(event.key==='Enter') addExercise()">
+      <button class="queue-add-btn" onclick="addExercise()">+</button>
+    </div>
+    <div class="queue-list" id="queueList">
+      <div class="queue-empty" id="queueEmpty">
+        No exercises added.<br>Add some above or tap <strong style="color:var(--gold-dim)">+ Preset</strong> to load a template.
+      </div>
+    </div>
+  </div>
+
+  <!-- Timer Display -->
+  <div class="timer-display" id="timerDisplay">
+    <div class="timer-glow"></div>
+    <div class="phase-label" id="phaseLabel">READY</div>
+    <div class="current-ex-name" id="currentExName"></div>
+    <div class="time-big" id="timeBig">00:40</div>
+    <div class="round-info">Round <span id="curRound">1</span> of <span id="totRound">8</span></div>
+    <div class="next-ex-hint" id="nextExHint"></div>
+    <div class="progress-bar"><div class="progress-fill" id="progressFill"></div></div>
+  </div>
+
+  <!-- Controls -->
+  <div class="controls">
+    <button class="btn-main" id="btnMain" onclick="toggleTimer()">START</button>
+    <button class="btn-secondary" onclick="resetTimer()">RESET</button>
+  </div>
+
+  <!-- Stats -->
+  <div class="stats-row">
+    <div class="stat-box">
+      <div class="stat-val" id="statTotal">—</div>
+      <div class="stat-lbl">Total (min)</div>
+    </div>
+    <div class="stat-box">
+      <div class="stat-val" id="statWork">—</div>
+      <div class="stat-lbl">Work (sec)</div>
+    </div>
+    <div class="stat-box">
+      <div class="stat-val" id="statRest">—</div>
+      <div class="stat-lbl">Rest (sec)</div>
+    </div>
+  </div>
+
+</div><!-- /container -->
+
+<!-- Done Overlay -->
+<div class="done-overlay" id="doneOverlay">
+  <div class="done-icon">🔥</div>
+  <div class="done-title">DONE!</div>
+  <div class="done-sub" id="doneMessage">Beast mode activated.</div>
+  <div class="done-stats">
+    <div class="done-stat">
+      <div class="done-stat-val" id="doneRounds">—</div>
+      <div class="done-stat-lbl">Rounds</div>
+    </div>
+    <div class="done-stat">
+      <div class="done-stat-val" id="doneTime">—</div>
+      <div class="done-stat-lbl">Minutes</div>
+    </div>
+    <div class="done-stat">
+      <div class="done-stat-val" id="doneWork">—</div>
+      <div class="done-stat-lbl">Work (s)</div>
+    </div>
+  </div>
+  <button class="btn-done" onclick="closeDone()">GO AGAIN</button>
+</div>
+
+<!-- PWA Install Toast -->
+<div class="install-toast" id="installToast">
+  <div class="toast-row">
+    <div class="toast-icon">📲</div>
+    <div class="toast-text">
+      <div class="toast-title">Install GRIND</div>
+      <div class="toast-sub">Add to home screen for offline access</div>
+    </div>
+  </div>
+  <div class="toast-btns">
+    <button class="toast-install" onclick="installApp()">INSTALL</button>
+    <button class="toast-dismiss" onclick="dismissInstall()">Not now</button>
+  </div>
+</div>
+
+<script>
+// ════════════════════════════════════════════════════
+// STATE
+// ════════════════════════════════════════════════════
+let mode = 'interval';
+let config = { work: 40, rest: 20, rounds: 8, prep: 10 };
+let exercises = []; // [{name}]
+let state = {
+  running: false,
+  phase: 'idle',
+  timeLeft: 0, phaseTotal: 0,
+  currentRound: 1,
+  interval: null,
+  startTime: null,
+};
+let voiceOn = true;
+let deferredPrompt = null;
+
+// ════════════════════════════════════════════════════
+// AUDIO — Web Audio API
+// ════════════════════════════════════════════════════
+const AudioCtx = window.AudioContext || window.webkitAudioContext;
+let actx;
+function beep(freq=880, dur=0.08, vol=0.3) {
+  try {
+    if (!actx) actx = new AudioCtx();
+    const o = actx.createOscillator(), g = actx.createGain();
+    o.connect(g); g.connect(actx.destination);
+    o.frequency.value = freq;
+    g.gain.setValueAtTime(vol, actx.currentTime);
+    g.gain.exponentialRampToValueAtTime(0.001, actx.currentTime + dur);
+    o.start(); o.stop(actx.currentTime + dur);
+  } catch(e) {}
+}
+function beepWork()      { beep(660,0.12,0.4); setTimeout(()=>beep(880,0.12,0.4),140); }
+function beepRest()      { beep(440,0.18,0.3); }
+function beepCountdown() { beep(550,0.08,0.25); }
+function beepDone()      { [0,150,300].forEach(d=>setTimeout(()=>beep(880,0.15,0.4),d)); setTimeout(()=>beep(1100,0.3,0.5),500); }
+
+// ════════════════════════════════════════════════════
+// VOICE — Web Speech API
+// ════════════════════════════════════════════════════
+function speak(text, priority=false) {
+  if (!voiceOn || !window.speechSynthesis) return;
+  if (priority) speechSynthesis.cancel();
+  const u = new SpeechSynthesisUtterance(text);
+  u.rate = 1.05; u.pitch = 1.0; u.volume = 1.0;
+  // prefer a clear English voice
+  const voices = speechSynthesis.getVoices();
+  const en = voices.find(v => v.lang.startsWith('en') && v.name.toLowerCase().includes('google'))
+          || voices.find(v => v.lang.startsWith('en'));
+  if (en) u.voice = en;
+  speechSynthesis.speak(u);
+}
+
+function toggleVoice() {
+  voiceOn = !voiceOn;
+  const btn = document.getElementById('voiceToggle');
+  btn.classList.toggle('on', voiceOn);
+  btn.innerHTML = voiceOn ? '🔊 <span>Voice</span>' : '🔇 <span>Voice</span>';
+  if (voiceOn) speak('Voice on');
+}
+
+// ════════════════════════════════════════════════════
+// EXERCISE QUEUE
+// ════════════════════════════════════════════════════
+const PRESETS = {
+  calisthenics: ['Planche Lean','Push Ups','Dips','Pull Ups','L-Sit Hold','Hollow Body','Arch Body'],
+  hiit: ['Burpees','Jump Squats','Mountain Climbers','High Knees','Push Ups','Box Jumps'],
+  upper: ['Push Ups','Pull Ups','Pike Push Ups','Diamond Push Ups','Inverted Rows','Dips'],
+};
+
+function addExercise(name) {
+  const input = document.getElementById('exInput');
+  const val = (name || input.value).trim();
+  if (!val) return;
+  exercises.push({ name: val });
+  input.value = '';
+  renderQueue();
+  updateStats();
+}
+
+function removeExercise(i) {
+  exercises.splice(i, 1);
+  renderQueue();
+  updateStats();
+}
+
+function loadPreset() {
+  const keys = Object.keys(PRESETS);
+  const current = exercises.map(e=>e.name.toLowerCase());
+  // cycle through presets
+  const key = keys[Math.floor(Math.random() * keys.length)];
+  exercises = PRESETS[key].map(n => ({ name: n }));
+  renderQueue();
+  updateStats();
+}
+
+function renderQueue() {
+  const list = document.getElementById('queueList');
+  const empty = document.getElementById('queueEmpty');
+  if (exercises.length === 0) {
+    list.innerHTML = '';
+    list.appendChild(empty);
+    return;
+  }
+  list.innerHTML = exercises.map((ex, i) => {
+    const isActive = state.running && state.phase === 'work' && getExForRound(state.currentRound - 1) === i;
+    const isDone = state.running && getExForRound(state.currentRound - 1) > i;
+    return `<div class="queue-item ${isActive ? 'active-ex' : ''} ${isDone ? 'done-ex' : ''}">
+      <div class="ex-num">${String(i+1).padStart(2,'0')}</div>
+      <div class="ex-name">${ex.name}</div>
+      <button class="ex-del" onclick="removeExercise(${i})">✕</button>
+    </div>`;
+  }).join('');
+}
+
+function getExForRound(roundIndex) {
+  if (exercises.length === 0) return -1;
+  return roundIndex % exercises.length;
+}
+
+function getCurrentEx() {
+  if (exercises.length === 0) return null;
+  return exercises[getExForRound(state.currentRound - 1)];
+}
+function getNextEx() {
+  if (exercises.length === 0) return null;
+  return exercises[getExForRound(state.currentRound)];
+}
+
+// ════════════════════════════════════════════════════
+// MODE
+// ════════════════════════════════════════════════════
+function setMode(m, el) {
+  mode = m;
+  document.querySelectorAll('.tab').forEach(t => t.classList.remove('active'));
+  el.classList.add('active');
+  const info = document.getElementById('tabataInfo');
+  const wc = document.getElementById('workControl');
+  const rc = document.getElementById('restControl');
+  if (m === 'tabata') {
+    config.work = 20; config.rest = 10;
+    document.getElementById('workVal').textContent = 20;
+    document.getElementById('restVal').textContent = 10;
+    info.classList.add('show');
+    wc.style.opacity = '0.3'; wc.style.pointerEvents = 'none';
+    rc.style.opacity = '0.3'; rc.style.pointerEvents = 'none';
+  } else {
+    info.classList.remove('show');
+    wc.style.opacity = ''; wc.style.pointerEvents = '';
+    rc.style.opacity = ''; rc.style.pointerEvents = '';
+  }
+  resetTimer(); updateStats();
+}
+
+// ════════════════════════════════════════════════════
+// CONFIG ADJUST
+// ════════════════════════════════════════════════════
+const MINS = { work:5, rest:5, rounds:1, prep:0 };
+const MAXS = { work:300, rest:300, rounds:99, prep:60 };
+function adjust(key, delta) {
+  if (state.running) return;
+  config[key] = Math.max(MINS[key], Math.min(MAXS[key], config[key] + delta));
+  document.getElementById(key+'Val').textContent = config[key];
+  resetTimer(); updateStats();
+}
+
+// ════════════════════════════════════════════════════
+// TIMER CORE
+// ════════════════════════════════════════════════════
+function toggleTimer() {
+  if (!actx) { try { actx = new AudioCtx(); } catch(e){} }
+  speechSynthesis.getVoices(); // warm up voices
+  state.running ? pauseTimer() : startTimer();
+}
+
+function startTimer() {
+  state.running = true;
+  if (!state.startTime) state.startTime = Date.now();
+  document.getElementById('btnMain').textContent = 'PAUSE';
+  document.getElementById('btnMain').classList.add('running');
+  if (state.phase === 'idle') {
+    if (config.prep > 0) {
+      enterPhase('prep', config.prep);
+      speak('Get ready!', true);
+    } else {
+      enterPhase('work', config.work);
+      announceWork();
+    }
+  }
+  state.interval = setInterval(tick, 1000);
+}
+
+function pauseTimer() {
+  state.running = false;
+  clearInterval(state.interval);
+  document.getElementById('btnMain').textContent = 'RESUME';
+  document.getElementById('btnMain').classList.remove('running');
+  speechSynthesis.cancel();
+  speak('Paused');
+}
+
+function resetTimer() {
+  state.running = false;
+  clearInterval(state.interval);
+  state.phase = 'idle';
+  state.currentRound = 1;
+  state.timeLeft = config.work;
+  state.phaseTotal = config.work;
+  state.startTime = null;
+  speechSynthesis.cancel();
+
+  document.getElementById('btnMain').textContent = 'START';
+  document.getElementById('btnMain').classList.remove('running');
+  document.getElementById('phaseLabel').textContent = 'READY';
+  document.getElementById('timeBig').textContent = fmt(config.work);
+  document.getElementById('curRound').textContent = 1;
+  document.getElementById('totRound').textContent = config.rounds;
+  document.getElementById('progressFill').style.width = '0%';
+  document.getElementById('currentExName').textContent = '';
+  document.getElementById('nextExHint').textContent = '';
+  document.getElementById('timerDisplay').className = 'timer-display';
+  renderQueue();
+}
+
+function tick() {
+  state.timeLeft--;
+  if (state.timeLeft <= 3 && state.timeLeft > 0) beepCountdown();
+  if (state.timeLeft === 3 && state.phase === 'rest') {
+    const nxt = getNextEx();
+    if (nxt) speak(`Next: ${nxt.name}`);
+  }
+  updateDisplay();
+  if (state.timeLeft <= 0) nextPhase();
+}
+
+function nextPhase() {
+  if (state.phase === 'prep') {
+    enterPhase('work', config.work);
+    beepWork(); announceWork();
+  } else if (state.phase === 'work') {
+    if (state.currentRound >= config.rounds) {
+      clearInterval(state.interval);
+      state.running = false; state.phase = 'idle';
+      beepDone();
+      setTimeout(() => speak("Workout complete! Amazing work!", true), 600);
+      navigator.vibrate && navigator.vibrate([200,100,200,100,400]);
+      showDone();
+    } else {
+      enterPhase('rest', config.rest);
+      beepRest();
+      speak('Rest');
+    }
+  } else if (state.phase === 'rest') {
+    state.currentRound++;
+    enterPhase('work', config.work);
+    beepWork(); announceWork();
+  }
+  renderQueue();
+}
+
+function announceWork() {
+  const ex = getCurrentEx();
+  if (ex) speak(`Round ${state.currentRound}. ${ex.name}!`, true);
+  else speak(`Round ${state.currentRound}. Work!`, true);
+  navigator.vibrate && navigator.vibrate(100);
+}
+
+function enterPhase(phase, duration) {
+  state.phase = phase;
+  state.timeLeft = duration;
+  state.phaseTotal = duration;
+
+  const d = document.getElementById('timerDisplay');
+  d.className = 'timer-display';
+  if (phase === 'work') d.classList.add('work-phase');
+  else if (phase === 'rest') d.classList.add('rest-phase');
+  else if (phase === 'prep') d.classList.add('get-ready');
+
+  const labels = { prep:'GET READY', work:'WORK', rest:'REST' };
+  document.getElementById('phaseLabel').textContent = labels[phase];
+  updateDisplay();
+}
+
+function updateDisplay() {
+  const el = document.getElementById('timeBig');
+  el.textContent = fmt(state.timeLeft);
+  el.classList.remove('pulse');
+  void el.offsetWidth;
+  el.classList.add('pulse');
+
+  document.getElementById('curRound').textContent = state.currentRound;
+  document.getElementById('totRound').textContent = config.rounds;
+
+  // current exercise in timer
+  const curEx = (state.phase === 'work') ? getCurrentEx() : null;
+  document.getElementById('currentExName').textContent = curEx ? curEx.name : '';
+
+  // next exercise hint during rest
+  const nxtEl = document.getElementById('nextExHint');
+  if (state.phase === 'rest' && exercises.length > 0) {
+    const nxt = getNextEx();
+    nxtEl.innerHTML = nxt ? `Next → <strong>${nxt.name}</strong>` : '';
+  } else {
+    nxtEl.textContent = '';
+  }
+
+  const pct = state.phaseTotal > 0 ? ((state.phaseTotal - state.timeLeft) / state.phaseTotal) * 100 : 0;
+  document.getElementById('progressFill').style.width = pct + '%';
+}
+
+function fmt(s) {
+  return String(Math.floor(s/60)).padStart(2,'0') + ':' + String(s%60).padStart(2,'0');
+}
+
+// ════════════════════════════════════════════════════
+// STATS
+// ════════════════════════════════════════════════════
+function updateStats() {
+  const totalSec = (config.work + config.rest) * config.rounds + config.prep;
+  document.getElementById('statTotal').textContent = (totalSec/60).toFixed(1);
+  document.getElementById('statWork').textContent = config.work * config.rounds;
+  document.getElementById('statRest').textContent = config.rest * config.rounds;
+}
+
+// ════════════════════════════════════════════════════
+// DONE
+// ════════════════════════════════════════════════════
+const doneMsgs = [
+  'Beast mode activated. 🔥',
+  'No excuses. Just results.',
+  'Full planche is loading... 💪',
+  'Your future self thanks you.',
+  'Another one down. Grind never stops.',
+  'Legends don\'t quit. You proved it.',
+];
+function showDone() {
+  const elapsed = state.startTime ? ((Date.now() - state.startTime) / 60000).toFixed(1) : '—';
+  document.getElementById('doneRounds').textContent = config.rounds;
+  document.getElementById('doneTime').textContent = elapsed;
+  document.getElementById('doneWork').textContent = config.work * config.rounds;
+  document.getElementById('doneMessage').textContent = doneMsgs[Math.floor(Math.random()*doneMsgs.length)];
+  document.getElementById('doneOverlay').classList.add('show');
+}
+function closeDone() {
+  document.getElementById('doneOverlay').classList.remove('show');
+  resetTimer();
+}
+
+// ════════════════════════════════════════════════════
+// PWA
+// ════════════════════════════════════════════════════
+// Inline manifest as blob
+const manifest = {
+  name: 'GRIND Workout Timer',
+  short_name: 'GRIND',
+  description: 'Premium interval & Tabata workout timer',
+  start_url: '.',
+  display: 'standalone',
+  background_color: '#080808',
+  theme_color: '#080808',
+  icons: [
+    { src: "data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 192 192'%3E%3Crect width='192' height='192' rx='32' fill='%23080808'/%3E%3Ctext x='96' y='130' text-anchor='middle' font-family='serif' font-weight='900' font-size='100' fill='%23C9A84C'%3EG%3C/text%3E%3C/svg%3E", sizes: '192x192', type: 'image/svg+xml' },
+    { src: "data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 512 512'%3E%3Crect width='512' height='512' rx='80' fill='%23080808'/%3E%3Ctext x='256' y='360' text-anchor='middle' font-family='serif' font-weight='900' font-size='300' fill='%23C9A84C'%3EG%3C/text%3E%3C/svg%3E", sizes: '512x512', type: 'image/svg+xml' }
+  ]
+};
+const manifestBlob = new Blob([JSON.stringify(manifest)], {type:'application/json'});
+const manifestURL = URL.createObjectURL(manifestBlob);
+document.getElementById('manifestLink').href = manifestURL;
+
+// Service Worker (inline as blob)
+const swCode = `
+const CACHE = 'grind-v1';
+self.addEventListener('install', e => {
+  e.waitUntil(caches.open(CACHE).then(c => c.addAll(['/'])));
+  self.skipWaiting();
+});
+self.addEventListener('fetch', e => {
+  e.respondWith(caches.match(e.request).then(r => r || fetch(e.request)));
+});
+`;
+if ('serviceWorker' in navigator) {
+  const swBlob = new Blob([swCode], {type:'application/javascript'});
+  const swURL = URL.createObjectURL(swBlob);
+  navigator.serviceWorker.register(swURL).catch(()=>{});
+}
+
+// Install prompt
+window.addEventListener('beforeinstallprompt', e => {
+  e.preventDefault();
+  deferredPrompt = e;
+  document.getElementById('btnInstall').classList.add('visible');
+  // show toast after 3s
+  setTimeout(() => document.getElementById('installToast').classList.add('show'), 3000);
+});
+
+window.addEventListener('appinstalled', () => {
+  document.getElementById('btnInstall').classList.remove('visible');
+  document.getElementById('installToast').classList.remove('show');
+  deferredPrompt = null;
+});
+
+function installApp() {
+  if (!deferredPrompt) return;
+  deferredPrompt.prompt();
+  deferredPrompt.userChoice.then(() => {
+    deferredPrompt = null;
+    document.getElementById('installToast').classList.remove('show');
+  });
+}
+function dismissInstall() {
+  document.getElementById('installToast').classList.remove('show');
+}
+
+// ════════════════════════════════════════════════════
+// WAKE LOCK — keep screen on during workout
+// ════════════════════════════════════════════════════
+let wakeLock = null;
+async function requestWakeLock() {
+  try {
+    if ('wakeLock' in navigator) {
+      wakeLock = await navigator.wakeLock.request('screen');
+    }
+  } catch(e) {}
+}
+document.addEventListener('visibilitychange', async () => {
+  if (document.visibilityState === 'visible' && state.running) requestWakeLock();
+});
+
+// Override startTimer to also request wake lock
+const _startTimer = startTimer;
+startTimer = function() {
+  requestWakeLock();
+  _startTimer();
+};
+
+// ════════════════════════════════════════════════════
+// INIT
+// ════════════════════════════════════════════════════
+updateStats();
+speechSynthesis.getVoices(); // pre-load
+</script>
+</body>
+</html>
